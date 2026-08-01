@@ -10,7 +10,7 @@ Install [Anaconda](https://www.anaconda.com/) or [Python](https://www.python.org
 
 Install Pytorch using the commands from the [official pytorch page](https://pytorch.org/). As pytorch removes their official conda channel since 2.6, we will also not update the conda channel.
 
-Install torchplus using pypi `pip install tplus` (recommended) 
+Install torchplus using pypi `pip install tplus` (recommended)
 
 ## Features
 
@@ -56,7 +56,7 @@ Inspired by [easydl](https://pypi.org/project/easydl/) project from Tsinghua Uni
 
 ## License
 
-Copyright © 2021-2025 Zeping Zhang
+Copyright © 2021-2026 Zeping Zhang
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
