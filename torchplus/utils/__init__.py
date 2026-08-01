@@ -7,7 +7,10 @@ from .utils import (
     save_image2,
     hash_code,
     MMD,
-    model_size,
+    dist_print,
+    tqdm,
+    progress_bar,
+    tboard_add_scalar,
 )
 
 __all__ = (
@@ -20,5 +23,8 @@ __all__ = (
     "save_image2",
     "hash_code",
     "MMD",
-    "model_size",
+    "dist_print",
+    "tqdm",
+    "progress_bar",
+    "tboard_add_scalar",
 )

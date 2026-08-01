@@ -3,8 +3,8 @@ from typing import Any, Callable, Optional
 from PIL import Image
 import torch
 from torch.utils.data import DataLoader, TensorDataset
-from torchvision.datasets import VisionDataset, ImageFolder,DatasetFolder
-from tqdm import tqdm
+from torchvision.datasets import VisionDataset, ImageFolder, DatasetFolder
+from torchplus.utils import progress_bar
 from ..data import DataZ, FILE_EXTENSIONS
 
 
@@ -47,16 +47,28 @@ def PreProcessFolder(
     if loader == ImageFolder:
         imlist = []
         labellist = []
-        for i, (im, label) in enumerate(tqdm(train_dl, desc=f"pre-process dataset")):
-            imlist.append(im)
-            labellist.append(label)
+        with progress_bar("Pre-process dataset", len(train_dl)) as (
+            progress,
+            task,
+        ):
+            for i, (im, label) in enumerate(train_dl):
+                imlist.append(im)
+                labellist.append(label)
+            if progress is not None:
+                progress.update(task, advance=1)
         imlist = torch.cat(imlist)
         labellist = torch.cat(labellist)
         ds = TensorDataset(imlist, labellist)
     elif loader == FlatFolder:
         imlist = []
-        for i, im in enumerate(tqdm(train_dl, desc=f"pre-process dataset")):
-            imlist.append(im)
+        with progress_bar("Pre-process dataset", len(train_dl)) as (
+            progress,
+            task,
+        ):
+            for i, im in enumerate(train_dl):
+                imlist.append(im)
+            if progress is not None:
+                progress.update(task, advance=1)
         imlist = torch.cat(imlist)
         ds = TensorDataset(imlist)
     else:

@@ -4,7 +4,7 @@ import warnings
 
 
 def FederatedAverage(model_list: List[Module]) -> List[Module]:
-    if len(model_list) is 1:
+    if len(model_list) == 1:
         warnings.warn("federated average does not work for one model")
         return model_list
     else:

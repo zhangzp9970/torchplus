@@ -1,0 +1,45 @@
+[build-system]
+requires = [
+    "setuptools>=61",
+    "wheel"
+]
+build-backend = "setuptools.build_meta"
+
+
+[project]
+name = "tplus"
+dynamic = ["version"]
+
+description = "A PyTorch utility library extending PyTorch and torchvision"
+
+readme = "README.md"
+
+requires-python = ">=3.8"
+
+license = {file = "LICENSE"}
+
+authors = [
+    {name = "Zeping Zhang", email = "zhangzp9970@outlook.com"}
+]
+
+
+dependencies = [
+"numpy", 
+"pandas", 
+"pillow", 
+"rich", 
+"tensorboard", 
+"tqdm"
+]
+
+
+[project.urls]
+Homepage = "https://github.com/zhangzp9970/torchplus"
+
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["torchplus*"]
+
+[tool.setuptools.dynamic]
+version = {attr = "torchplus.version.__version__"}

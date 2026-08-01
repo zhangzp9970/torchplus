@@ -13,6 +13,8 @@ from .resnet import (
 )
 from .vgg import VGGFE, vgg11fe, vgg13fe, vgg16fe, vgg19fe, VGGFE_Dim
 
+from .model import build_model, save_model, model_size
+
 __all__ = (
     "ResNetFE",
     "resnet18fe",
@@ -31,4 +33,7 @@ __all__ = (
     "vgg16fe",
     "vgg19fe",
     "VGGFE_Dim",
+    "build_model",
+    "model_size",
+    "save_model",
 )

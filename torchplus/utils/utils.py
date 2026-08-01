@@ -1,12 +1,26 @@
-import torch
-import torch.nn as nn
 import os
 import pathlib
-from torch.utils.data import Dataset, Subset
-from typing import Any, BinaryIO, List, Optional, Union
-import pandas as pd
-from torchvision.utils import save_image
 from base64 import b64encode
+from typing import Any, BinaryIO, List, Optional, Union
+from contextlib import contextmanager
+from tqdm import tqdm as td
+from rich.progress import (
+    Progress,
+    TextColumn,
+    BarColumn,
+    TaskProgressColumn,
+    TimeRemainingColumn,
+    TimeElapsedColumn,
+    MofNCompleteColumn,
+    SpinnerColumn,
+)
+import pandas as pd
+import torch
+from torch.utils.data import Dataset, Subset
+from torch.utils.tensorboard import SummaryWriter
+from torchvision.utils import save_image
+from ..distributed import is_main_process
+
 
 
 def class_split(
@@ -25,36 +39,38 @@ def class_split(
 
 
 def save_excel(tensor: torch.Tensor, path: str) -> None:
-    dir = os.path.dirname(path)
-    os.makedirs(dir, exist_ok=True)
-    with pd.ExcelWriter(path) as Ewriter:
-        if tensor.dim() == 3:
-            for i in range(tensor.shape[0]):
-                t = tensor[i]
-                data = t.detach().cpu().numpy()
+    if is_main_process():
+        dir = os.path.dirname(path)
+        os.makedirs(dir, exist_ok=True)
+        with pd.ExcelWriter(path) as Ewriter:
+            if tensor.dim() == 3:
+                for i in range(tensor.shape[0]):
+                    t = tensor[i]
+                    data = t.detach().cpu().numpy()
+                    df = pd.DataFrame(data)
+                    df.to_excel(Ewriter, sheet_name=str(i), index=False, header=False)
+            elif tensor.dim() >= 4:
+                raise RuntimeError("tensor shape should be less than 3")
+            else:
+                if tensor.dim() == 0:
+                    tensor = tensor.reshape(1)
+                data = tensor.detach().cpu().numpy()
                 df = pd.DataFrame(data)
-                df.to_excel(Ewriter, sheet_name=str(i), index=False, header=False)
-        elif tensor.dim() >= 4:
-            raise RuntimeError("tensor shape should be less than 3")
+                df.to_excel(Ewriter, sheet_name=str(0), index=False, header=False)
+
+
+def save_csv(tensor: torch.Tensor, path: str, sep: Optional[str] = ",") -> None:
+    if is_main_process():
+        dir = os.path.dirname(path)
+        os.makedirs(dir, exist_ok=True)
+        if tensor.dim() >= 3:
+            raise RuntimeError("tensor shape should be less than 2")
         else:
             if tensor.dim() == 0:
                 tensor = tensor.reshape(1)
             data = tensor.detach().cpu().numpy()
             df = pd.DataFrame(data)
-            df.to_excel(Ewriter, sheet_name=str(0), index=False, header=False)
-
-
-def save_csv(tensor: torch.Tensor, path: str, sep: Optional[str] = ",") -> None:
-    dir = os.path.dirname(path)
-    os.makedirs(dir, exist_ok=True)
-    if tensor.dim() >= 3:
-        raise RuntimeError("tensor shape should be less than 2")
-    else:
-        if tensor.dim() == 0:
-            tensor = tensor.reshape(1)
-        data = tensor.detach().cpu().numpy()
-        df = pd.DataFrame(data)
-        df.to_csv(path, sep=sep, index=False, header=False)
+            df.to_csv(path, sep=sep, index=False, header=False)
 
 
 def save_image2(
@@ -63,9 +79,11 @@ def save_image2(
     format: Optional[str] = None,
     **kwargs,
 ) -> None:
-    dir = os.path.dirname(fp)
-    os.makedirs(dir, exist_ok=True)
-    save_image(tensor, fp, format, **kwargs)
+    if is_main_process():
+        dir = os.path.dirname(fp)
+        os.makedirs(dir, exist_ok=True)
+        save_image(tensor, fp, format, **kwargs)
+
 
 def hash_code(obj: object) -> str:
     return b64encode(str(hash(obj)).encode()).decode()[0:7]
@@ -93,7 +111,7 @@ def __guassian_kernel(source, target, kernel_mul=2.0, kernel_num=5, fix_sigma=No
     return sum(kernel_val)
 
 
-def MMD(source, target, kernel_mul=2.0, kernel_num=5, fix_sigma=None)->torch.Tensor:
+def MMD(source, target, kernel_mul=2.0, kernel_num=5, fix_sigma=None) -> torch.Tensor:
     batch_size = int(source.size()[0])
     kernels = __guassian_kernel(
         source,
@@ -110,13 +128,46 @@ def MMD(source, target, kernel_mul=2.0, kernel_num=5, fix_sigma=None)->torch.Ten
     return loss
 
 
-def model_size(model: nn.Module):
-    # calculate model size. Reference: https://discuss.pytorch.org/t/finding-model-size/130275/2
-    param_size = 0
-    for param in model.parameters():
-        param_size += param.nelement() * param.element_size()
-    buffer_size = 0
-    for buffer in model.buffers():
-        buffer_size += buffer.nelement() * buffer.element_size()
-    size_all_mb = (param_size + buffer_size) / 1024**2
-    return size_all_mb
+def dist_print(*args):
+    if is_main_process():
+        print(*args)
+
+
+def tqdm(iterable, **kwargs):
+    return td(
+        iterable,
+        disable=not is_main_process(),
+        ascii=" ━",
+        dynamic_ncols=True,
+        bar_format=("{desc}: {bar} " "{n_fmt}/{total_fmt}" "[{elapsed}<{remaining}] "),
+        **kwargs,
+    )
+
+
+@contextmanager
+def progress_bar(description, total):
+    if is_main_process():
+        with Progress(
+            SpinnerColumn(),
+            TextColumn("[progress.description]{task.description}"),
+            BarColumn(),
+            MofNCompleteColumn(),
+            TaskProgressColumn(),
+            TimeElapsedColumn(),
+            TimeRemainingColumn(),
+        ) as progress:
+            task = progress.add_task(description, total=total)
+            yield progress, task
+    else:
+        yield None, None
+
+
+def tboard_add_scalar(
+    writer: SummaryWriter,
+    tag: Any,
+    scalar_value: Any,
+    global_step: Any | None = None,
+    **kwargs,
+):
+    if is_main_process():
+        writer.add_scalar(tag, scalar_value, global_step, **kwargs)
