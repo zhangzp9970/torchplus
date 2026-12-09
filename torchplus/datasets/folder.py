@@ -54,8 +54,8 @@ def PreProcessFolder(
             for i, (im, label) in enumerate(train_dl):
                 imlist.append(im)
                 labellist.append(label)
-            if progress is not None:
-                progress.update(task, advance=1)
+                if progress is not None:
+                    progress.update(task, advance=1)
         imlist = torch.cat(imlist)
         labellist = torch.cat(labellist)
         ds = TensorDataset(imlist, labellist)
@@ -67,8 +67,8 @@ def PreProcessFolder(
         ):
             for i, im in enumerate(train_dl):
                 imlist.append(im)
-            if progress is not None:
-                progress.update(task, advance=1)
+                if progress is not None:
+                    progress.update(task, advance=1)
         imlist = torch.cat(imlist)
         ds = TensorDataset(imlist)
     else:
