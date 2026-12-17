@@ -8,7 +8,7 @@ import numpy as np
 import torch
 import torch.distributed as dist
 from torch.utils.tensorboard import SummaryWriter
-from ..distributed import get_rank,get_world_size,get_local_rank
+from ..distributed import get_rank, get_world_size, get_local_rank
 
 D_torchplus = TypeVar("D_torchplus", str, List[str])
 
@@ -55,7 +55,11 @@ class Init(object):
             self.rank = get_rank()
             self.world_size = get_world_size()
             self.local_rank = get_local_rank()
-            self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+            self.device = torch.device(
+                "cuda"
+                if torch.cuda.is_available()
+                else "mps" if torch.backends.mps.is_available() else "cpu"
+            )
 
     def __print_comment(self):
         if self.comment != "" and self.__is_main_process():
